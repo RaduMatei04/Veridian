@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Palette } from "lucide-react";
+import { Palette } from "lucide-react";
 import { RippleButton } from "@/frontend/components/ripple-button";
 import { SettingsSection } from "@/frontend/components/settings/settings-section";
 import { StatusMessage } from "@/frontend/components/settings/status-message";
@@ -60,9 +60,7 @@ export function AccentSetting({ user }: { user: CurrentUser }) {
               {/* Mostra de culoare: valoarea hex vine din lista ACCENTS (accent.ts) */}
               <span className="size-7 shrink-0 rounded-full" style={{ backgroundColor: accent.hex }} />
               {/* Numele culorii, tradus (ex. Blue / Albastru) */}
-              <span className="flex-1">{t.settings.accents[accent.id]}</span>
-              {selected && <Check className="size-4 text-primary" />}
-            </RippleButton>
+              <span className="flex-1">{t.settings.accents[accent.id]}</span>            </RippleButton>
           );
         })}
       </div>

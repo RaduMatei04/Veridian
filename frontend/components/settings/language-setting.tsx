@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Languages } from "lucide-react";
+import { Languages } from "lucide-react";
 import { RippleButton } from "@/frontend/components/ripple-button";
 import { SettingsSection } from "@/frontend/components/settings/settings-section";
 import { StatusMessage } from "@/frontend/components/settings/status-message";
@@ -58,9 +58,7 @@ export function LanguageSetting({ user }: { user: CurrentUser }) {
                 {language.id}
               </span>
               {/* Numele limbii rămâne în limba ei (English / Română) */}
-              <span className="flex-1">{language.label}</span>
-              {selected && <Check className="size-4" />}
-            </RippleButton>
+              <span className="flex-1">{language.label}</span>            </RippleButton>
           );
         })}
       </div>

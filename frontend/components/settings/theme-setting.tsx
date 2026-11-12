@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Moon, Sun, SunMoon } from "lucide-react";
+import { Moon, Sun, SunMoon } from "lucide-react";
 import { RippleButton } from "@/frontend/components/ripple-button";
 import { SettingsSection } from "@/frontend/components/settings/settings-section";
 import { StatusMessage } from "@/frontend/components/settings/status-message";
@@ -58,9 +58,7 @@ export function ThemeSetting({ user }: { user: CurrentUser }) {
             >
               <theme.icon className="size-5" />
               {/* t.settings.light / t.settings.dark */}
-              <span className="flex-1">{t.settings[theme.id]}</span>
-              {selected && <Check className="size-4" />}
-            </RippleButton>
+              <span className="flex-1">{t.settings[theme.id]}</span>            </RippleButton>
           );
         })}
       </div>
