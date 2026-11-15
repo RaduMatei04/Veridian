@@ -5,11 +5,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChartLine, LoaderCircle } from "lucide-react";
 import { PARAMETERS, PERIODS, type Parameter, type Period } from "@/backend/parameters";
 import { MeasurementsChart } from "@/frontend/components/analytics/measurements-chart";
+import { FilterButton, FilterGroup } from "@/frontend/components/filter-button";
 import { PageHeader } from "@/frontend/components/page-header";
 import { Card, CardContent } from "@/frontend/components/ui/card";
 import { useStations } from "@/frontend/hooks/use-stations";
 import { useTranslation } from "@/frontend/hooks/use-translation";
-import { cn } from "@/frontend/lib/utils";
 
 const PARAMETER_NAMES = Object.keys(PARAMETERS);
 
@@ -127,37 +127,5 @@ function AnalyticsContent() {
         period={period}
       />
     </>
-  );
-}
-
-// Un rând de filtre: eticheta sus, butoanele dedesubt (se rup pe mai multe rânduri pe telefon)
-function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium text-muted-foreground">{label}</span>
-      <div className="flex flex-wrap gap-2">{children}</div>
-    </div>
-  );
-}
-
-// Buton de filtru: ales = fundal în accent; dezactivat = estompat
-function FilterButton({
-  selected,
-  className,
-  ...props
-}: React.ComponentProps<"button"> & { selected: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      className={cn(
-        "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40",
-        selected
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border bg-card hover:bg-muted",
-        className
-      )}
-      {...props}
-    />
   );
 }

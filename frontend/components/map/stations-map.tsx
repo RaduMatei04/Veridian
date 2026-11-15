@@ -5,12 +5,14 @@ import L from "leaflet";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
+import type { RoStationsResponse } from "@/backend/romania";
 import type { StationsResponse } from "@/backend/stations";
 import { useTranslation } from "@/frontend/hooks/use-translation";
 import { formatMonth } from "@/frontend/lib/format";
 
 type Station = StationsResponse["stations"][number];
+type RoStation = RoStationsResponse["stations"][number];
 
 // Fundalul hărții (tile-uri Esri, fără cheie API): gri deschis pe Light, gri închis pe Dark.
 // (CARTO Positron / Dark Matter cer acum cheie API.)
@@ -19,17 +21,20 @@ const TILES = {
   dark: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
 };
 
-// Markerul: un cerc în culoarea de accent (clasele Tailwind urmează accentul ales)
+// Markerul (același pentru UK și România): un cerc în culoarea de accent
+// (clasele Tailwind urmează accentul ales)
 const stationIcon = L.divIcon({
   className: "",
   html: '<span class="block size-5 rounded-full border-2 border-card bg-primary shadow-md"></span>',
   iconSize: [20, 20],
   iconAnchor: [10, 10],
   popupAnchor: [0, -12],
+  tooltipAnchor: [0, -12], // eticheta de la hover apare deasupra cercului
 });
 
 // Harta cu stațiile. Se încarcă doar în browser (Leaflet folosește `window`), vezi MapView.
-export default function StationsMap({ stations }: { stations: Station[] }) {
+// stations = stațiile QUANT (UK); roStations = câte o stație pentru fiecare oraș din România.
+export default function StationsMap({ stations, roStations }: { stations: Station[]; roStations: RoStation[] }) {
   const { resolvedTheme } = useTheme();
   const theme = resolvedTheme === "dark" ? "dark" : "light";
 
@@ -45,8 +50,8 @@ export default function StationsMap({ stations }: { stations: Station[] }) {
   return (
     <MapContainer
       key={mapKey}
-      // La deschidere: zoom cât să se vadă toate stațiile
-      bounds={stations.map((s) => [s.lat, s.lon] as [number, number])}
+      // La deschidere: zoom cât să se vadă toate stațiile (UK și România)
+      bounds={[...stations, ...roStations].map((s) => [s.lat, s.lon] as [number, number])}
       boundsOptions={{ padding: [60, 60] }}
       maxZoom={16} // tile-urile Esri Canvas nu au detalii mai mari
       attributionControl={false} // fără textul de jos („Leaflet | Tiles © Esri...”), la cererea utilizatorului
@@ -55,10 +60,23 @@ export default function StationsMap({ stations }: { stations: Station[] }) {
       <ResizeWatcher />
       {/* key: la schimbarea temei, stratul de tile-uri se recreează cu noul fundal */}
       <TileLayer key={theme} url={TILES[theme]} />
+      {/* <Tooltip>: numele stației la hover. Înlocuiește atributul `title`, a cărui etichetă
+          o desenează browserul și nu poate fi stilizată; aspectul e în globals.css (.leaflet-tooltip). */}
       {stations.map((station) => (
-        <Marker key={station.id} position={[station.lat, station.lon]} icon={stationIcon} title={station.name}>
+        <Marker key={station.id} position={[station.lat, station.lon]} icon={stationIcon}>
+          <Tooltip direction="top">{station.name}</Tooltip>
           <Popup>
             <StationPopup station={station} />
+          </Popup>
+        </Marker>
+      ))}
+      {roStations.map((station) => (
+        <Marker key={`ro-${station.id}`} position={[station.lat, station.lon]} icon={stationIcon}>
+          <Tooltip direction="top">
+            {station.city} · {station.name}
+          </Tooltip>
+          <Popup>
+            <RoStationPopup station={station} />
           </Popup>
         </Marker>
       ))}
@@ -98,6 +116,28 @@ function StationPopup({ station }: { station: Station }) {
         className="map-popup-link mt-2 rounded-lg bg-primary px-3 py-1.5 text-center font-semibold transition-opacity hover:opacity-90"
       >
         {t.map.viewInAnalytics}
+      </Link>
+    </div>
+  );
+}
+
+// Popup-ul unei stații românești: oraș, stație, tip, parametri + link spre istoricul ei
+// (pagina Romanian Stations o deschide direct în cardul Station history, după ?station=)
+function RoStationPopup({ station }: { station: RoStation }) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      <p className="font-semibold">{station.city}</p>
+      <p className="text-muted-foreground">
+        {station.name} · {t.romania.types[station.type] ?? station.type}
+      </p>
+      <p>{station.parameters.map((p) => t.parameters[p] ?? p).join(", ")}</p>
+      <Link
+        href={`/romania?station=${station.id}`}
+        className="map-popup-link mt-2 rounded-lg bg-primary px-3 py-1.5 text-center font-semibold transition-opacity hover:opacity-90"
+      >
+        {t.map.viewHistory}
       </Link>
     </div>
   );

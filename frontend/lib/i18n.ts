@@ -15,6 +15,7 @@ const en = {
     home: "Home",
     map: "Map",
     analytics: "Analytics",
+    romania: "Romanian Stations",
     stations: "Stations",
     settings: "Settings",
     profile: "Profile",
@@ -97,6 +98,7 @@ const en = {
   map: {
     title: "Map",
     viewInAnalytics: "View in Analytics",
+    viewHistory: "View station history",
   },
   analytics: {
     title: "Analytics",
@@ -114,13 +116,41 @@ const en = {
     noDataHint: "Choose at least one station that measures this parameter.",
     loadError: "Could not load the measurements.",
   },
-  // Numele parametrilor măsurați (cheile sunt cele din backend/parameters.ts)
+  romania: {
+    title: "Romanian Stations",
+    // Cardul „Grafic pe stație”
+    stationChartTitle: "Station history",
+    city: "City",
+    station: "Station",
+    parameter: "Parameter",
+    dailyAverages: "Daily averages over the last 12 months",
+    types: { official: "Official", lowcost: "Low-cost" } as Record<string, string>,
+    // Cardul „Comparație orașe”
+    compareTitle: "City comparison",
+    period: "Period",
+    periods: { "30d": "30 days", "3m": "3 months", "12m": "12 months" },
+    cityAverage: (from: string, to: string) => `Average of daily values, ${from} – ${to}`,
+    stationCount: (n: number) => (n === 1 ? "1 station" : `${n} stations`),
+    noDataFor: (cities: string) => `No data for this parameter: ${cities}`,
+    // Stări
+    loadError: "Could not load the Romanian stations.",
+    empty: "No Romanian data yet",
+    emptyHint: "Run npm run seed:ro to import the OpenAQ data.",
+    // Nota de sub carduri
+    sourcePrefix: "Data: ",
+    sourceDetails:
+      " (ANPM official stations via EEA, AirGradient low-cost sensors), daily averages. Low-cost values are uncorrected.",
+    lastImport: (date: string) => `Last import: ${date}.`,
+  },
+  // Numele parametrilor măsurați (cheile sunt cele din backend/parameters.ts și backend/romania-parameters.ts)
   parameters: {
     "PM2.5": "PM2.5",
     PM10: "PM10",
     NO: "NO",
     NO2: "NO2",
     O3: "O3",
+    SO2: "SO2",
+    CO: "CO",
     Temperature: "Temperature",
     RelHumidity: "Relative humidity",
     Pressure: "Pressure",
@@ -149,6 +179,7 @@ const ro: typeof en = {
     home: "Acasă",
     map: "Hartă",
     analytics: "Analize",
+    romania: "Stații românești",
     stations: "Stații",
     settings: "Setări",
     profile: "Profil",
@@ -227,6 +258,7 @@ const ro: typeof en = {
   map: {
     title: "Hartă",
     viewInAnalytics: "Vezi în Analize",
+    viewHistory: "Vezi istoricul stației",
   },
   analytics: {
     title: "Analize",
@@ -243,12 +275,36 @@ const ro: typeof en = {
     noDataHint: "Alege cel puțin o stație care măsoară acest parametru.",
     loadError: "Măsurătorile nu au putut fi încărcate.",
   },
+  romania: {
+    title: "Stații românești",
+    stationChartTitle: "Istoricul stației",
+    city: "Oraș",
+    station: "Stație",
+    parameter: "Parametru",
+    dailyAverages: "Medii zilnice în ultimele 12 luni",
+    types: { official: "Oficială", lowcost: "Low-cost" },
+    compareTitle: "Comparație între orașe",
+    period: "Perioadă",
+    periods: { "30d": "30 de zile", "3m": "3 luni", "12m": "12 luni" },
+    cityAverage: (from: string, to: string) => `Media valorilor zilnice, ${from} – ${to}`,
+    stationCount: (n: number) => (n === 1 ? "1 stație" : `${withDe(n)} stații`),
+    noDataFor: (cities: string) => `Fără date pentru acest parametru: ${cities}`,
+    loadError: "Stațiile românești nu au putut fi încărcate.",
+    empty: "Nu există încă date românești",
+    emptyHint: "Rulează npm run seed:ro ca să imporți datele OpenAQ.",
+    sourcePrefix: "Date: ",
+    sourceDetails:
+      " (stații oficiale ANPM prin EEA, senzori low-cost AirGradient), medii zilnice. Valorile low-cost nu sunt corectate.",
+    lastImport: (date: string) => `Ultimul import: ${date}.`,
+  },
   parameters: {
     "PM2.5": "PM2.5",
     PM10: "PM10",
     NO: "NO",
     NO2: "NO2",
     O3: "O3",
+    SO2: "SO2",
+    CO: "CO",
     Temperature: "Temperatură",
     RelHumidity: "Umiditate relativă",
     Pressure: "Presiune",

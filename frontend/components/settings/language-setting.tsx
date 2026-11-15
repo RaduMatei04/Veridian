@@ -53,12 +53,19 @@ export function LanguageSetting({ user }: { user: CurrentUser }) {
                 selected && "border-transparent text-primary ring-2 ring-primary"
               )}
             >
-              {/* Codul limbii într-un pătrățel (EN / RO) */}
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-bold uppercase text-muted-foreground">
+              {/* Codul limbii într-un pătrățel (EN / RO); la selecție trece în accent,
+                  la fel ca pictogramele Sun / Moon de la temă */}
+              <span
+                className={cn(
+                  "flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-bold uppercase",
+                  selected ? "text-primary" : "text-muted-foreground"
+                )}
+              >
                 {language.id}
               </span>
               {/* Numele limbii rămâne în limba ei (English / Română) */}
-              <span className="flex-1">{language.label}</span>            </RippleButton>
+              <span className="flex-1">{language.label}</span>
+            </RippleButton>
           );
         })}
       </div>

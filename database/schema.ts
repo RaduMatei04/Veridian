@@ -9,6 +9,7 @@ import {
   doublePrecision,
   date,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 // Tabelul utilizatorilor. Parola se salvează doar ca hash, niciodată în clar.
@@ -71,6 +72,44 @@ export const sensorDaily = pgTable(
   (t) => [
     index("sensor_daily_station_day_idx").on(t.stationId, t.day),
     index("sensor_daily_sensor_day_idx").on(t.sensorId, t.day),
+  ],
+);
+
+// ---- Stații românești din OpenAQ (încărcate cu npm run seed:ro) ----
+// Tabele separate de QUANT: seed-ul QUANT nu le atinge, iar seed-ul OpenAQ nu atinge QUANT.
+
+// O stație OpenAQ din unul dintre cele 6 orașe.
+export const roStations = pgTable("ro_stations", {
+  id: serial("id").primaryKey(),
+  openaqId: integer("openaq_id").notNull().unique(), // id-ul locației în OpenAQ
+  name: varchar("name", { length: 80 }).notNull(), // ex. "CJ-2" sau "Brasov"
+  city: varchar("city", { length: 30 }).notNull(), // ex. "Cluj-Napoca"
+  type: varchar("type", { length: 10 }).notNull(), // "official" (ANPM) sau "lowcost"
+  lat: doublePrecision("lat").notNull(),
+  lon: doublePrecision("lon").notNull(),
+  // Momentul importului; pagina afișează data ultimului import
+  importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Media zilnică a unui parametru la o stație.
+// parameter: "PM2.5", "PM10", "NO2", "O3", "SO2", "CO", "Temperature", "RelHumidity"
+// (aceleași nume ca la QUANT; gazele sunt aici în µg/m³, nu în ppb)
+export const roDaily = pgTable(
+  "ro_daily",
+  {
+    id: serial("id").primaryKey(),
+    stationId: integer("station_id")
+      .notNull()
+      .references(() => roStations.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    parameter: varchar("parameter", { length: 12 }).notNull(),
+    value: real("value").notNull(),
+  },
+  (t) => [
+    // O singură valoare pe stație, parametru și zi; ajută și graficul pe stație
+    uniqueIndex("ro_daily_station_param_day_idx").on(t.stationId, t.parameter, t.day),
+    // Comparația orașelor caută după parametru și interval de zile
+    index("ro_daily_param_day_idx").on(t.parameter, t.day),
   ],
 );
 

@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   ChartLine,
   ChevronsUpDown,
+  Flag,
   House,
   LogOut,
   Map as MapIcon,
@@ -38,6 +39,7 @@ const PAGES = [
   { href: "/home", key: "home", icon: House },
   { href: "/map", key: "map", icon: MapIcon },
   { href: "/analytics", key: "analytics", icon: ChartLine },
+  { href: "/romania", key: "romania", icon: Flag },
   { href: "/stations", key: "stations", icon: RadioTower },
   { href: "/settings", key: "settings", icon: Settings },
 ] as const;

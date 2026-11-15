@@ -22,5 +22,5 @@ export async function proxy(request: NextRequest) {
 
 // Paginile verificate (pagina de start `/` rămâne publică)
 export const config = {
-  matcher: ["/home", "/map", "/analytics", "/stations", "/settings", "/profile", "/login", "/register"],
+  matcher: ["/home", "/map", "/analytics", "/romania", "/stations", "/settings", "/profile", "/login", "/register"],
 };

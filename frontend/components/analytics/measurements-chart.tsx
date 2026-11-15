@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ChartLine, ChartNoAxesColumn, LoaderCircle } from "lucide-react";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { PARAMETERS, type Parameter } from "@/backend/parameters";
@@ -13,6 +13,7 @@ import {
   type ChartConfig,
 } from "@/frontend/components/ui/chart";
 import { useMeasurements } from "@/frontend/hooks/use-measurements";
+import { useResizing } from "@/frontend/hooks/use-resizing";
 import { useTranslation } from "@/frontend/hooks/use-translation";
 import { formatTime } from "@/frontend/lib/format";
 
@@ -42,30 +43,10 @@ export function MeasurementsChart({
     setHoveredIndex(state.activeTooltipIndex == null ? null : Number(state.activeTooltipIndex));
   }
 
-  // Cât timp sidebar-ul se deschide / se închide, lățimea zonei graficului se schimbă la fiecare cadru.
-  // În acest timp ascundem graficul și arătăm „Se încarcă...”; după 150 ms fără schimbări
-  // (tranziția s-a terminat), graficul se desenează o singură dată, la lățimea finală.
-  const chartBoxRef = useRef<HTMLDivElement>(null);
-  const [resizing, setResizing] = useState(false);
+  // Cât timp sidebar-ul se deschide / se închide, graficul e ascuns (vezi hooks/use-resizing.ts).
+  // hasStations: zona graficului apare doar când există stații, deci o urmărim de atunci.
   const hasStations = stations.length > 0;
-  useEffect(() => {
-    const box = chartBoxRef.current;
-    if (!box) return;
-    let lastWidth = box.offsetWidth;
-    let timer: number | undefined;
-    const observer = new ResizeObserver(() => {
-      if (box.offsetWidth === lastWidth) return; // doar înălțimea s-a schimbat (ex. graficul a apărut)
-      lastWidth = box.offsetWidth;
-      setResizing(true);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setResizing(false), 150);
-    });
-    observer.observe(box);
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(timer);
-    };
-  }, [hasStations]);
+  const { ref: chartBoxRef, resizing } = useResizing(hasStations);
 
   // Stare goală: nicio stație aleasă nu măsoară parametrul
   if (stations.length === 0) {

@@ -331,6 +331,20 @@
 .map-card .leaflet-container a.map-popup-link {
   color: var(--primary-foreground);
 }
+/* Eticheta de la hover peste o stație (Tooltip): ca un popover shadcn mic, cu săgeata în aceeași culoare */
+.map-card .leaflet-tooltip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.map-card .leaflet-tooltip-top::before {
+  border-top-color: var(--border);
+}
 /* Butoanele de zoom (+ / −): două butoane separate, rotunjite, în stilul cardurilor shadcn,
    cu simbolurile în culoarea de accent. Selectoarele lungi bat regulile din leaflet.css. */
 .map-card .leaflet-container .leaflet-bar {

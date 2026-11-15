@@ -63,7 +63,7 @@ Implicație: documentația valorează mai mult decât aplicația, deci deciziile
 - Liège (Zenodo): senzori electrochimici și optici + referință, ~133 MB.
 - COMPAIR (Zenodo): 3.3 GB, prea mare.
 
-**Date românești (doar bonus):** calitateaer.ro (istoric din 2007, fără API oficial clar) și aqicn.org (reia datele ANPM, API cu token, date nevalidate). Evitate ca bază.
+**Date românești (doar bonus):** calitateaer.ro (istoric din 2007, fără API oficial clar) și aqicn.org (reia datele ANPM, API cu token, date nevalidate). Evitate ca bază. Pentru pagina Romanian Stations s-a ales **OpenAQ** (vezi secțiunea 10).
 
 Datele se încarcă din CSV în baza de date printr-un script de seed (`npm run seed`). Nu există senzori fizici și nu există ingestie live.
 
@@ -400,6 +400,39 @@ export function RippleButton({ className, children, onClick, ...props }: Compone
 - Valori curente și istoric pentru parametri (PM2.5, PM10, NO2, O3, temperatură etc.).
 
 **Nu a fost discutat încă:** designul detaliat al paginilor Map, Analytics, Stations, Settings și Profile.
+
+### Romanian Stations (`/romania`), decis și implementat pe 15.11.2026
+
+**Fișiere:** `database/seed-openaq.mjs` (`npm run seed:ro`), `backend/romania.ts` + `romania-parameters.ts` + `validation/romania.ts`, rutele `app/api/romania/{stations,daily,compare}`, pagina `app/(app)/romania` și componentele din `frontend/components/romania/`. Excluderi la import: 2 senzori low-cost cu valori de interior (`EXCLUDED`) și mediile zilnice negative ale poluanților (în sursă apar zile cu exact -1).
+
+**Date**
+- Sursă: **OpenAQ API v3** (cheie gratuită, în `.env.local` ca `OPENAQ_API_KEY`). Se citează sursa pe pagină.
+- Stații: atât cele oficiale (ANPM), cât și senzorii low-cost, diferențiate prin coloana `type`.
+- Orașe: București, Cluj-Napoca, Iași, Timișoara, Constanța, Brașov (de verificat acoperirea în OpenAQ înainte de import).
+- Parametri: PM2.5, PM10, NO2, O3, SO2, CO, temperatură, umiditate (câți are fiecare stație).
+- Perioadă: ultimele 12 luni, **medii zilnice**.
+- Stocare: tabele noi, separate de QUANT (`ro_stations`, `ro_daily`), umplute de `database/seed-openaq.mjs` (`npm run seed:ro`). Seed-ul QUANT nu le atinge.
+- Actualizare: **manuală**, prin rularea scriptului (de ex. înainte de prezentare). Pagina afișează data ultimului import.
+
+**Pagina**
+- În sidebar între Analytics și Stations, iconița `Flag` (lucide-react), titlul „Romanian Stations” / „Stații românești”.
+- Card „Grafic pe stație”: liste în lanț oraș → stație → parametru (doar parametrii stației), grafic linie cu media zilnică pe 12 luni.
+- Card „Comparație orașe”: bare (o bară per oraș, sortate, culoarea accentului), alegere de parametru și perioadă 30 zile / 3 luni / 12 luni; media se calculează în SQL din mediile zilnice.
+- Notă sub carduri (`text-muted-foreground`): sursa (OpenAQ, cu link, ANPM / senzori low-cost, medii zilnice) și data ultimului import.
+
+**Verificarea acoperirii (pasul 1, făcut pe 15.11.2026):** 409 locații RO în OpenAQ, din care 63 active în cele 6 orașe. Stațiile oficiale vin prin furnizorul EEA, iar cele low-cost sunt AirGradient. Medii zilnice prin `/v3/sensors/{id}/days` cu `date_from` / `date_to` (`datetime_from` e ignorat aici); stațiile oficiale au ~340–360 de zile pe ultimele 12 luni. Limita API: 60 de cereri pe minut.
+| Oraș | Oficiale | Low-cost | Observații |
+|---|---|---|---|
+| București | 28 | 8 | multe oficiale doar cu PM10/PM2.5; se importă toate |
+| Cluj-Napoca | 4 | 2 | |
+| Iași | 5 | 2 | |
+| Timișoara | 4 | 1 | |
+| Constanța | 3 | 0 | fără PM2.5, temperatură, umiditate; se păstrează, iar la acești parametri apare „fără date” |
+| Brașov | 5 | 1 | low-cost-ul are date doar din iunie 2026 |
+- Orașul unei stații se stabilește după distanța față de centru: ~12 km (18 km la București). Intră și senzorii din localitățile vecine (Domnești, Voluntari, Valea Lupului, Valea Adâncă).
+- Parametrii `pm1` și `um003` (doar low-cost) nu se importă.
+
+**Pași de implementare:** (1) cheia OpenAQ + verificarea acoperirii celor 6 orașe; (2) schema + migrarea; (3) scriptul de import; (4) rutele API (stații, serie zilnică, comparație), cu `getUser()` și Zod; (5) pagina, linkul din sidebar, textele în `i18n.ts`; (6) verificare (build, lint, browser).
 
 ---
 

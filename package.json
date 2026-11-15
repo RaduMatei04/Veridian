@@ -10,7 +10,8 @@
     "db:generate": "drizzle-kit generate --config database/drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config database/drizzle.config.ts",
     "db:seed-demo": "node database/seed-demo-user.mjs",
-    "seed": "node database/seed-quant.mjs"
+    "seed": "node database/seed-quant.mjs",
+    "seed:ro": "node database/seed-openaq.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",
