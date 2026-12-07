@@ -140,7 +140,7 @@ const en = {
     sourcePrefix: "Data: ",
     sourceDetails:
       " (ANPM official stations via EEA, AirGradient low-cost sensors), daily averages. Low-cost values are uncorrected.",
-    lastImport: (date: string) => `Last import: ${date}.`,
+    lastImport: (date: string) => `Updated automatically every 6 hours. Last update: ${date}.`,
   },
   // Numele parametrilor măsurați (cheile sunt cele din backend/parameters.ts și backend/romania-parameters.ts)
   parameters: {
@@ -295,7 +295,7 @@ const ro: typeof en = {
     sourcePrefix: "Date: ",
     sourceDetails:
       " (stații oficiale ANPM prin EEA, senzori low-cost AirGradient), medii zilnice. Valorile low-cost nu sunt corectate.",
-    lastImport: (date: string) => `Ultimul import: ${date}.`,
+    lastImport: (date: string) => `Actualizat automat la fiecare 6 ore. Ultima actualizare: ${date}.`,
   },
   parameters: {
     "PM2.5": "PM2.5",

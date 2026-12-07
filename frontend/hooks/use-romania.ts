@@ -1,8 +1,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { RoCompareResponse, RoDailyResponse, RoStationsResponse } from "@/backend/romania";
 
-// Datele paginii Romanian Stations. Se schimbă doar la un import nou (npm run seed:ro),
-// deci nu le recitim automat în timpul vizitei (staleTime: Infinity).
+// Datele paginii Romanian Stations. Se actualizează automat la fiecare 6 ore (GitHub Actions),
+// deci le considerăm proaspete 30 de minute; după aceea se recitesc la următoarea afișare a paginii.
+const STALE_TIME = 30 * 60 * 1000;
 
 // Lista stațiilor românești: GET /api/romania/stations
 export function useRoStations() {
@@ -13,7 +14,7 @@ export function useRoStations() {
       if (!res.ok) throw new Error("Could not load Romanian stations");
       return res.json();
     },
-    staleTime: Infinity,
+    staleTime: STALE_TIME,
   });
 }
 
@@ -30,7 +31,7 @@ export function useRoDaily(stationId: number | null, parameter: string) {
     },
     enabled: stationId !== null,
     placeholderData: keepPreviousData,
-    staleTime: Infinity,
+    staleTime: STALE_TIME,
   });
 }
 
@@ -45,6 +46,6 @@ export function useRoCompare(parameter: string, period: string) {
       return res.json();
     },
     placeholderData: keepPreviousData,
-    staleTime: Infinity,
+    staleTime: STALE_TIME,
   });
 }

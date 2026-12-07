@@ -412,7 +412,7 @@ export function RippleButton({ className, children, onClick, ...props }: Compone
 - Parametri: PM2.5, PM10, NO2, O3, SO2, CO, temperatură, umiditate (câți are fiecare stație).
 - Perioadă: ultimele 12 luni, **medii zilnice**.
 - Stocare: tabele noi, separate de QUANT (`ro_stations`, `ro_daily`), umplute de `database/seed-openaq.mjs` (`npm run seed:ro`). Seed-ul QUANT nu le atinge.
-- Actualizare: **manuală**, prin rularea scriptului (de ex. înainte de prezentare). Pagina afișează data ultimului import.
+- Actualizare: **automată, la fiecare 6 ore**, prin GitHub Actions (`.github/workflows/update-ro-data.yml`, cu buton și pentru rulare manuală). Workflow-ul rulează `npm run update:ro`: cere doar ultimele 3 zile, le salvează peste cele existente (`ON CONFLICT ... DO UPDATE`), adaugă stațiile noi și șterge zilele mai vechi de 12 luni. Secretele `DATABASE_URL` (baza de producție) și `OPENAQ_API_KEY` sunt în GitHub Secrets. `npm run seed:ro` rămâne pentru importul complet (golește și reumple tabelele). În frontend datele sunt considerate proaspete 30 de minute (`staleTime`), iar pagina afișează ora ultimei actualizări. Vercel Cron a fost evitat: pe planul gratuit rulează o dată pe zi și o funcție are maximum ~5 minute, cât durează scriptul.
 
 **Pagina**
 - În sidebar între Analytics și Stations, iconița `Flag` (lucide-react), titlul „Romanian Stations” / „Stații românești”.

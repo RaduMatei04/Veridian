@@ -1,12 +1,18 @@
 // Încarcă stațiile românești din OpenAQ (API v3) în Neon: medii zilnice pe ultimele 12 luni.
-// Rulare: npm run seed:ro (durează ~5 minute, din cauza limitei API de 60 de cereri pe minut)
+// Două moduri (durează ~5 minute, din cauza limitei API de 60 de cereri pe minut):
+//   npm run seed:ro   → import complet: golește tabelele ro_* și le umple cu ultimele 12 luni
+//   npm run update:ro → actualizare: doar ultimele zile, peste datele existente (fără golire).
+//                       O rulează automat GitHub Actions (.github/workflows/update-ro-data.yml).
 //
 // Pași: (1) lista locațiilor din România, (2) păstrăm stațiile active din cele 6 orașe,
-// (3) cerem mediile zilnice pentru fiecare senzor, (4) golim tabelele ro_* și le umplem din nou.
-// Tabelele se golesc abia după ce avem toate datele, ca o eroare de rețea să nu le lase goale.
+// (3) cerem mediile zilnice pentru fiecare senzor, (4) salvăm în Neon.
+// Scrierea în baza de date începe abia după ce avem toate datele, ca o eroare de rețea să nu lase tabelele goale.
+import { existsSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 
-process.loadEnvFile(".env.local"); // citește DATABASE_URL și OPENAQ_API_KEY
+// Local, DATABASE_URL și OPENAQ_API_KEY vin din .env.local; în GitHub Actions vin din secretele repo-ului.
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+const UPDATE = process.argv.includes("--update"); // true = actualizare, false = import complet
 const sql = neon(process.env.DATABASE_URL);
 const API_KEY = process.env.OPENAQ_API_KEY;
 if (!API_KEY) {
@@ -18,6 +24,8 @@ const API = "https://api.openaq.org/v3";
 const PAUSE_MS = 1100; // pauza dintre cereri: sub 60 de cereri pe minut
 const MIN_COVERAGE = 25; // ignorăm zilele cu mai puțin de 25% din ore (sub 6 ore)
 const BATCH_SIZE = 20000;
+const UPDATE_DAYS = 3; // la actualizare: cel puțin ultimele 3 zile (ziua de azi e parțială și se completează la rularea următoare)
+const KEEP_DAYS = 365; // păstrăm 12 luni de date
 
 // Orașele: centrul și raza (km). O stație aparține orașului dacă e în raza lui.
 const CITIES = [
@@ -93,10 +101,36 @@ function findCity(coordinates) {
   return match ? match.city : null;
 }
 
-// Perioada: ultimele 12 luni, până azi
+// Data "YYYY-MM-DD" de acum `days` zile (negativ = în viitor)
+const daysAgo = (days) => new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+
+// Perioada: ultimele 12 luni (import complet), până azi.
+// dateTo e mâine, ca să prindem și ziua de azi (ora României e înaintea UTC).
+// Datele "YYYY-MM-DD" se pot compara direct ca text.
 const today = new Date();
-const dateTo = today.toISOString().slice(0, 10);
-const dateFrom = new Date(today.getTime() - 365 * 86400000).toISOString().slice(0, 10);
+const dateTo = daysAgo(-1);
+const keepFrom = daysAgo(KEEP_DAYS);
+
+// La actualizare, fiecare senzor pornește de la ultima lui zi din baza de date (minus 2 zile, care pot fi
+// fost parțiale), dar cel puțin cu UPDATE_DAYS în urmă. Așa se umple și o pauză mai lungă: de ex. stațiile
+// oficiale nu mai au venit o vreme, iar senzorii low-cost da. Un senzor nou primește toate cele 12 luni.
+const lastDay = {}; // "openaqId|parametru" → ultima zi salvată
+if (UPDATE) {
+  const rows = await sql`
+    SELECT s.openaq_id, d.parameter, max(d.day)::text AS last
+    FROM ro_daily d JOIN ro_stations s ON s.id = d.station_id
+    GROUP BY s.openaq_id, d.parameter
+  `;
+  for (const r of rows) lastDay[`${r.openaq_id}|${r.parameter}`] = r.last;
+}
+function startDay(openaqId, parameter) {
+  const last = lastDay[`${openaqId}|${parameter}`];
+  if (!UPDATE || !last) return keepFrom;
+  const fromLast = new Date(new Date(last).getTime() - 2 * 86400000).toISOString().slice(0, 10);
+  const from = [fromLast, daysAgo(UPDATE_DAYS)].sort()[0]; // cea mai veche dintre cele două
+  return from < keepFrom ? keepFrom : from;
+}
+console.log(UPDATE ? "Actualizare: doar zilele noi ale fiecărui senzor" : "Import complet: ultimele 12 luni");
 const activeSince = new Date(today.getTime() - 30 * 86400000); // a trimis date în ultimele 30 de zile
 
 // 1. Toate locațiile din România (pe pagini de câte 1000)
@@ -141,6 +175,7 @@ let skipped = 0;
 for (const station of stations) {
   station.days = []; // [zi, parametru, valoare]
   for (const [parameter, sensorId] of Object.entries(station.sensors)) {
+    const dateFrom = startDay(station.openaqId, parameter);
     const data = await get(`/sensors/${sensorId}/days?date_from=${dateFrom}&date_to=${dateTo}&limit=1000`);
     const [min, max] = LIMITS[parameter];
     const seenDays = new Set();
@@ -165,10 +200,15 @@ console.log("Zile ignorate (acoperire mică sau valori imposibile):", skipped);
 // Stațiile fără nicio zi validă nu le salvăm
 const withData = stations.filter((s) => s.days.length > 0);
 
-// 4. Golim tabelele și le umplem din nou
-console.log("Golesc tabelele ro_daily și ro_stations...");
-await sql`TRUNCATE ro_daily, ro_stations RESTART IDENTITY`;
+// 4. Salvăm în Neon
+if (!UPDATE) {
+  // Import complet: pornim de la tabele goale
+  console.log("Golesc tabelele ro_daily și ro_stations...");
+  await sql`TRUNCATE ro_daily, ro_stations RESTART IDENTITY`;
+}
 
+// Stațiile: cele noi se adaugă, cele existente își actualizează datele și momentul importului
+// (pagina afișează „ultima actualizare” din imported_at).
 const stationRows = await sql`
   INSERT INTO ro_stations (openaq_id, name, city, type, lat, lon)
   SELECT * FROM unnest(
@@ -176,13 +216,18 @@ const stationRows = await sql`
     ${withData.map((s) => s.city)}::text[], ${withData.map((s) => s.type)}::text[],
     ${withData.map((s) => s.lat)}::float8[], ${withData.map((s) => s.lon)}::float8[]
   )
+  ON CONFLICT (openaq_id) DO UPDATE SET
+    name = EXCLUDED.name, city = EXCLUDED.city, type = EXCLUDED.type,
+    lat = EXCLUDED.lat, lon = EXCLUDED.lon, imported_at = now()
   RETURNING id, openaq_id
 `;
 const stationId = Object.fromEntries(stationRows.map((r) => [r.openaq_id, r.id])); // openaqId → id-ul nostru
 console.log("Stații salvate:", stationRows.length);
 
+// Mediile zilnice: o zi care există deja primește valoarea nouă (ziua de ieri, de exemplu,
+// era parțială la rularea precedentă)
 const rows = withData.flatMap((s) => s.days.map(([day, parameter, value]) => [stationId[s.openaqId], day, parameter, value]));
-console.log("Inserez mediile zilnice:");
+console.log("Salvez mediile zilnice:");
 for (let i = 0; i < rows.length; i += BATCH_SIZE) {
   const batch = rows.slice(i, i + BATCH_SIZE);
   await sql`
@@ -191,9 +236,14 @@ for (let i = 0; i < rows.length; i += BATCH_SIZE) {
       ${batch.map((r) => r[0])}::int[], ${batch.map((r) => r[1])}::date[],
       ${batch.map((r) => r[2])}::text[], ${batch.map((r) => r[3])}::real[]
     )
+    ON CONFLICT (station_id, parameter, day) DO UPDATE SET value = EXCLUDED.value
   `;
   process.stdout.write(`\r  ${Math.min(i + BATCH_SIZE, rows.length)} / ${rows.length}`);
 }
 process.stdout.write("\n");
+
+// Păstrăm doar ultimele 12 luni
+const removed = await sql`DELETE FROM ro_daily WHERE day < ${keepFrom}::date RETURNING id`;
+console.log("Zile mai vechi de 12 luni șterse:", removed.length);
 
 console.log("Gata.");

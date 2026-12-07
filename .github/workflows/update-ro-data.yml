@@ -1,0 +1,36 @@
+# Actualizează automat datele românești (OpenAQ → Neon) la fiecare 6 ore.
+# Rulează scriptul database/seed-openaq.mjs în modul --update (doar ultimele zile, fără golirea tabelelor).
+#
+# Secretele se setează o singură dată în GitHub: Settings → Secrets and variables → Actions:
+#   DATABASE_URL   = adresa bazei de producție din Neon (cea folosită și de Vercel)
+#   OPENAQ_API_KEY = cheia OpenAQ
+name: Update Romanian data
+
+on:
+  schedule:
+    - cron: "15 */6 * * *" # la 00:15, 06:15, 12:15, 18:15 (ora UTC)
+  workflow_dispatch: # butonul „Run workflow” din tab-ul Actions, pentru o rulare manuală
+
+# O singură rulare odată (dacă una durează mai mult, următoarea o așteaptă)
+concurrency:
+  group: update-ro-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run update:ro
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
