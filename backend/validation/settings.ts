@@ -6,7 +6,7 @@ import { usernameSchema } from "./auth";
 export const profileSchema = z
   .object({
     username: usernameSchema.optional(),
-    description: z.string().trim().max(300).optional(),
+    description: z.string().trim().max(50).optional(),
   })
   .refine((data) => data.username !== undefined || data.description !== undefined, {
     message: "Nothing to update.",

@@ -12,7 +12,7 @@ import { useStatus } from "@/frontend/hooks/use-status";
 import { useTranslation } from "@/frontend/hooks/use-translation";
 import { saveUser } from "@/frontend/lib/user-api";
 
-const MAX_LENGTH = 300;
+const MAX_LENGTH = 50; // aceeași limită ca în backend/validation/settings.ts
 
 export function DescriptionSetting({ user }: { user: CurrentUser }) {
   const queryClient = useQueryClient();
@@ -22,6 +22,10 @@ export function DescriptionSetting({ user }: { user: CurrentUser }) {
   const [saving, setSaving] = useState(false);
 
   const unchanged = value.trim() === user.description;
+  // Se poate scrie mai mult, dar peste limită butonul Save e dezactivat și contorul devine roșu.
+  // Numărăm fără spațiile de la capete, pentru că așa se salvează.
+  const length = value.trim().length;
+  const tooLong = length > MAX_LENGTH;
 
   async function handleSave(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -54,17 +58,17 @@ export function DescriptionSetting({ user }: { user: CurrentUser }) {
             setValue(e.target.value);
             setStatus(null);
           }}
-          maxLength={MAX_LENGTH} // browserul nu lasă să se scrie mai mult
+          aria-invalid={tooLong}
           rows={4}
           placeholder={t.profile.descriptionPlaceholder}
           className="resize-none"
         />
         <div className="flex items-center justify-between gap-3">
           {/* Contorul de caractere */}
-          <span className="text-xs text-muted-foreground">
-            {value.length}/{MAX_LENGTH}
+          <span className={tooLong ? "text-xs font-medium text-destructive" : "text-xs text-muted-foreground"}>
+            {length}/{MAX_LENGTH}
           </span>
-          <button type="submit" disabled={saving || unchanged} className={saveButtonClass}>
+          <button type="submit" disabled={saving || unchanged || tooLong} className={saveButtonClass}>
             <Save className="size-4" />
             {saving ? t.common.saving : t.common.save}
           </button>

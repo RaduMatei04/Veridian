@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { authButtonClass, authInputClass, AuthError } from "@/frontend/components/auth-card";
+import { authButtonClass, authInputClass, authUnexpectedError, AuthError } from "@/frontend/components/auth-card";
 import { useLoginCover } from "@/frontend/components/login-cover";
 import { Input } from "@/frontend/components/ui/input";
 import { Label } from "@/frontend/components/ui/label";
@@ -19,22 +19,27 @@ export function LoginForm() {
     setLoading(true);
     setError("");
 
-    // 1. Trimitem username-ul și parola la server
     const form = new FormData(e.currentTarget);
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: form.get("username"), password: form.get("password") }),
-    });
+    try {
+      // 1. Trimitem username-ul și parola la server
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: form.get("username"), password: form.get("password") }),
+      });
 
-    // 2. Succes: serverul a pus deja cookie-ul cu JWT, deci mergem în aplicație (prin copertă)
-    if (res.ok) {
-      showCover();
-      router.push("/home");
-      return;
+      // 2. Succes: serverul a pus deja cookie-ul cu JWT, deci mergem în aplicație (prin copertă)
+      if (res.ok) {
+        showCover();
+        router.push("/home");
+        return;
+      }
+      // 3. Eroare: afișăm mesajul primit de la server
+      setError((await res.json()).error);
+    } catch {
+      // Serverul nu răspunde sau a trimis o eroare fără mesaj (ex. 500): nu lăsăm butonul blocat
+      setError(authUnexpectedError);
     }
-    // 3. Eroare: afișăm mesajul primit de la server
-    setError((await res.json()).error);
     setLoading(false);
   }
 

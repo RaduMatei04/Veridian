@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { authButtonClass, authInputClass, AuthError } from "@/frontend/components/auth-card";
+import { authButtonClass, authInputClass, authUnexpectedError, AuthError } from "@/frontend/components/auth-card";
 import { useLoginCover } from "@/frontend/components/login-cover";
 import { Input } from "@/frontend/components/ui/input";
 import { Label } from "@/frontend/components/ui/label";
@@ -28,19 +28,24 @@ export function RegisterForm() {
     }
 
     setLoading(true);
-    const res = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: form.get("username"), password }),
-    });
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: form.get("username"), password }),
+      });
 
-    // Contul e creat și utilizatorul e deja logat (cookie setat de server)
-    if (res.ok) {
-      showCover();
-      router.push("/home");
-      return;
+      // Contul e creat și utilizatorul e deja logat (cookie setat de server)
+      if (res.ok) {
+        showCover();
+        router.push("/home");
+        return;
+      }
+      setError((await res.json()).error);
+    } catch {
+      // Serverul nu răspunde sau a trimis o eroare fără mesaj (ex. 500): nu lăsăm butonul blocat
+      setError(authUnexpectedError);
     }
-    setError((await res.json()).error);
     setLoading(false);
   }
 

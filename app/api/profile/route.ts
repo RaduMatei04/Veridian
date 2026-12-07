@@ -16,7 +16,7 @@ export async function PUT(request: Request) {
   if (!parsed.success) {
     return NextResponse.json(
       {
-        error: "Username: 3–30 characters (letters, digits, _ . -). Description: max 300 characters.",
+        error: "Username: 3–30 characters (letters, digits, _ . -). Description: max 50 characters.",
         code: "invalid_profile",
       },
       { status: 400 }

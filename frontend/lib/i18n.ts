@@ -75,7 +75,7 @@ const en = {
     usernameLabel: "Username",
     usernameChanged: "Username has been changed.",
     descriptionTitle: "Description",
-    descriptionDescription: "A few words about you (max 300 characters).",
+    descriptionDescription: "A few words about you (max 50 characters).",
     descriptionLabel: "Description",
     descriptionPlaceholder: "Write a description...",
     descriptionSaved: "Description has been saved.",
@@ -157,7 +157,7 @@ const en = {
   } as Record<string, string>,
   // Mesajele de eroare primite de la API, după `code`
   errors: {
-    invalid_profile: "Username: 3–30 characters (letters, digits, _ . -). Description: max 300 characters.",
+    invalid_profile: "Username: 3–30 characters (letters, digits, _ . -). Description: max 50 characters.",
     username_taken: "This username is already taken.",
     invalid_settings: "Invalid theme, accent or language.",
     not_logged_in: "You are not logged in.",
@@ -237,7 +237,7 @@ const ro: typeof en = {
     usernameLabel: "Nume de utilizator",
     usernameChanged: "Numele de utilizator a fost schimbat.",
     descriptionTitle: "Descriere",
-    descriptionDescription: "Câteva cuvinte despre tine (maximum 300 de caractere).",
+    descriptionDescription: "Câteva cuvinte despre tine (maximum 50 de caractere).",
     descriptionLabel: "Descriere",
     descriptionPlaceholder: "Scrie o descriere...",
     descriptionSaved: "Descrierea a fost salvată.",
@@ -311,7 +311,7 @@ const ro: typeof en = {
   },
   errors: {
     invalid_profile:
-      "Numele de utilizator: 3–30 caractere (litere, cifre, _ . -). Descrierea: maximum 300 de caractere.",
+      "Numele de utilizator: 3–30 caractere (litere, cifre, _ . -). Descrierea: maximum 50 de caractere.",
     username_taken: "Acest nume de utilizator este deja folosit.",
     invalid_settings: "Temă, accent sau limbă invalidă.",
     not_logged_in: "Nu ești autentificat.",

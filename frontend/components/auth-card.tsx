@@ -8,6 +8,9 @@ export const authInputClass =
 export const authButtonClass =
   "mt-2 h-12 rounded-lg bg-[#3478F6] text-xl font-semibold text-white transition-colors hover:bg-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#3478f6]/50 focus-visible:outline-none disabled:opacity-60";
 
+// Mesajul afișat când serverul nu răspunde sau răspunde cu o eroare neașteptată (ex. 500)
+export const authUnexpectedError = "Something went wrong. Please try again in a moment.";
+
 // Gradientul albastru de fundal (folosit și de coperta de după login, LoginCover)
 export const authGradientClass = "bg-linear-to-br from-[#5b95f9] via-[#3478f6] to-[#1e4fbf]";
 
