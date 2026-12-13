@@ -24,7 +24,9 @@ const API = "https://api.openaq.org/v3";
 const PAUSE_MS = 1100; // pauza dintre cereri: sub 60 de cereri pe minut
 const MIN_COVERAGE = 25; // ignorăm zilele cu mai puțin de 25% din ore (sub 6 ore)
 const BATCH_SIZE = 20000;
-const UPDATE_DAYS = 3; // la actualizare: cel puțin ultimele 3 zile (ziua de azi e parțială și se completează la rularea următoare)
+const MAX_TRIES = 3; // la o eroare a serverului OpenAQ (500, 502, 503...) încercăm de cel mult 3 ori
+const RETRY_PAUSE_MS = 10000; // pauza dintre încercări
+const UPDATE_DAYS = 3;// la actualizare: cel puțin ultimele 3 zile (ziua de azi e parțială și se completează la rularea următoare)
 const KEEP_DAYS = 365; // păstrăm 12 luni de date
 
 // Orașele: centrul și raza (km). O stație aparține orașului dacă e în raza lui.
@@ -73,13 +75,19 @@ const EXCLUDED = [
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // O cerere GET la OpenAQ. La 429 (prea multe cereri) așteptăm un minut și încercăm din nou.
-async function get(path) {
+// La o eroare a serverului (cod 500 sau mai mare) mai încercăm de câteva ori: de obicei e temporară.
+async function get(path, attempt = 1) {
   await wait(PAUSE_MS);
   const res = await fetch(API + path, { headers: { "X-API-Key": API_KEY } });
   if (res.status === 429) {
     console.log("\n  Limita API atinsă, aștept 60 s...");
     await wait(60000);
-    return get(path);
+    return get(path, attempt);
+  }
+  if (res.status >= 500 && attempt < MAX_TRIES) {
+    console.log(`\n  OpenAQ ${res.status}, reîncerc în ${RETRY_PAUSE_MS / 1000} s (încercarea ${attempt + 1} din ${MAX_TRIES})...`);
+    await wait(RETRY_PAUSE_MS);
+    return get(path, attempt + 1);
   }
   if (!res.ok) throw new Error(`OpenAQ ${res.status} la ${path}`);
   return res.json();
@@ -169,14 +177,32 @@ for (const loc of locations) {
 const requests = stations.reduce((n, s) => n + Object.keys(s.sensors).length, 0);
 console.log(`Stații active în cele 6 orașe: ${stations.length} (${requests} senzori, ~${Math.ceil((requests * PAUSE_MS) / 60000)} min)`);
 
+// Nicio stație activă înseamnă că OpenAQ a răspuns greșit (în mod normal sunt câteva zeci).
+// Ne oprim cu eroare, fără să atingem baza de date, ca rularea să apară ca eșuată în GitHub.
+if (stations.length === 0) {
+  console.error("Eroare: OpenAQ nu a raportat nicio stație activă. Baza de date nu a fost modificată.");
+  process.exit(1);
+}
+
 // 3. Mediile zilnice pentru fiecare senzor
 let done = 0;
 let skipped = 0;
+const failed = []; // senzorii la care OpenAQ a dat eroare și după reîncercări
 for (const station of stations) {
   station.days = []; // [zi, parametru, valoare]
   for (const [parameter, sensorId] of Object.entries(station.sensors)) {
     const dateFrom = startDay(station.openaqId, parameter);
-    const data = await get(`/sensors/${sensorId}/days?date_from=${dateFrom}&date_to=${dateTo}&limit=1000`);
+    let data;
+    try {
+      data = await get(`/sensors/${sensorId}/days?date_from=${dateFrom}&date_to=${dateTo}&limit=1000`);
+    } catch (error) {
+      // Sărim senzorul și continuăm cu restul. La rularea următoare pornește tot de la ultima lui zi
+      // salvată, deci zilele lipsă se recuperează singure.
+      console.log(`\n  Senzor sărit (${station.city}, ${parameter}): ${error.message}`);
+      failed.push(sensorId);
+      done++;
+      continue;
+    }
     const [min, max] = LIMITS[parameter];
     const seenDays = new Set();
     for (const d of data.results) {
@@ -196,6 +222,13 @@ for (const station of stations) {
 }
 process.stdout.write("\n");
 console.log("Zile ignorate (acoperire mică sau valori imposibile):", skipped);
+console.log("Senzori săriți din cauza erorilor OpenAQ:", failed.length);
+
+// Dacă n-a mers niciun senzor, OpenAQ nu funcționează: ne oprim fără să atingem baza de date
+if (failed.length === requests) {
+  console.error("Eroare: OpenAQ a dat eroare la toți senzorii. Baza de date nu a fost modificată.");
+  process.exit(1);
+}
 
 // Stațiile fără nicio zi validă nu le salvăm
 const withData = stations.filter((s) => s.days.length > 0);
